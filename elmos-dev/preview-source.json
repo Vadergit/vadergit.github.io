@@ -1,6 +1,7 @@
 {
   "branch": "ui-ux-redesign",
-  "commit": "c4a376439f97fcbc53abbb2a2c6fec5778eaea27",
-  "demoOnly": true,
+  "commit": "daba462fa16875f44b21f82603478eaf406ea95c",
+  "demoOnly": false,
+  "hardwareValidation": "pending",
   "firmwareBinariesIncluded": false
 }
