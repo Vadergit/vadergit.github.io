@@ -10,7 +10,7 @@ const ELMOS_DEMO = {
   nvm[18] = 2 << 12;
   nvm[19] = 0x0980;
   nvm[calibration.SVDD_INDEX] = typeof window!=='undefined'&&window.ELMOS_PTC_DEV?0x0C42:0x0C40;
-  if(typeof window!=='undefined'&&window.ELMOS_PTC_DEV){nvm[28]=0x0800;nvm[29]=0x1154;}
+  if(typeof window!=='undefined'&&window.ELMOS_PTC_DEV){nvm[28]=0x0800;nvm[29]=0x1154;nvm[20]=0x0080; /* DEV demo: EoC on unused NCS/SA0, I2C/SPI disabled. */}
   nvm[15] = calibration.crc8(nvm) << 8;
   nvm[63] = calibration.crc16(nvm);
 
