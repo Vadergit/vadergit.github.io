@@ -112,12 +112,13 @@ function buildTemperatureAFE(){
    if(biasMode!==undefined)check([0,1].includes(biasMode)&&!!(afe2&0x0800)===!!biasMode,'EOC-Diodenstrom passt nicht zur gewählten Beschaltung.');
    const bus=spiI2c&3,sda=(pads2>>9)&3,route=(pads2>>7)&3,start=(pads0>>14)&3;
    check(!(sda===2&&(bus===1||bus===2)),'EOC ist gleichzeitig I²C-SDA.');
-   // Inactive routing with zero status mask is reported, not treated as
-   // proven electrical contention. Active conflicts are blocked.
-   if(route===0){if(pads0&0x0fff)errors.push('Aktive EoC-Statusausgabe kollidiert mit externem Temperatureingang.');else warnings.push('EoC-Ausgang auf EOC geroutet, Statusmaske 0. Datenblatt erlaubt diese Pinzuordnung bei Temperatureingang nicht ausdrücklich; DEV-RAM-Test möglich, vor NVM freie EoC-Pinzuordnung prüfen.');}
-   check(!(route===1&&(pads0&0x0fff)&&(bus===1||bus===3)),'EoC-Ausgang NCS/SA0 kollidiert mit I²C/SPI.');
-   check(!(route===2&&(pads0&0x0fff)&&(bus===3||((bus===1||bus===2)&&sda===1))),'EoC-Ausgang MOSI kollidiert mit I²C/SPI.');
-   check(!(route===3&&((cfgEn>>9)&7)!==0),'EoC-Ausgang AODO kollidiert mit konfiguriertem AODO-Ausgang.');
+   // DS rev.04 p.59: sel_eoc validity depends on pin ownership, not on STATUS mask.
+   // A zero mask is not a documented high-Z setting. Do not re-route real pins automatically.
+   check(route!==0,'EOC ist als Temperatureingang belegt; CFG_PADS2.sel_eoc muss einen anderen freien Pin wählen (Datenblatt S. 59). Statusmaske 0 allein gibt den Pin nicht frei.');
+   check(!(route===1&&(bus===1||bus===3)),'EoC-Ausgang NCS/SA0 kollidiert mit I²C/SPI.');
+   check(!(route===2&&(bus===3||((bus===1||bus===2)&&sda===1))),'EoC-Ausgang MOSI kollidiert mit I²C/SPI.');
+   check(!(route===3&&(((cfgEn>>9)&7)!==0||(spiI2c&4)!==0)),'EoC-Ausgang AODO kollidiert mit konfiguriertem AODO-Ausgang oder aktivem One-Wire.');
+   if((pads0&0x0fff)===0)warnings.push('Keine STATUS-Ausgabe ausgewählt; bei gültiger Pinzuordnung ist dies kein Kalibrierhindernis.');
    if(start===0)warnings.push('EOC dient beim Start auch der I²C/SPI-Auswahl. Beschaltung beim Neustart prüfen.');
    if((pads1&8)===0)warnings.push('EOC-Bus-Holder ist aktiv. Einfluss auf externe Temperaturspannung prüfen.');
   }
