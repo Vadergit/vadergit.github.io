@@ -1,8 +1,8 @@
 {
   "source": "Vadergit/ELMOS-E703.11-Calibration-Web-App",
   "branch": "feature/auto-calibration-dpi520",
-  "commit": "898f69d3a94931feb672553a42bd2bcfffb81dcb",
-  "preview": "automation-beta4",
+  "commit": "836e2b27a2f53073413309190015e45c89075c59",
+  "preview": "automation-beta5",
   "firmware": "Use production firmware page; firmware files not copied.",
   "storageNamespace": "elmos-automation-dev-v1:"
 }
