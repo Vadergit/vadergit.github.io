@@ -1,1 +1,43 @@
-<!doctype html><html lang="de-CH"><head><meta charset="utf-8"><title>DEV · Firmware</title></head><body><h1>Firmware-Update in dieser Demo-Vorschau deaktiviert</h1><p>Diese Testseite dient ausschliesslich der UI- und Demo-Prüfung.</p><a href="./?demo=1">Zurück zur DEV-Testseite</a></body></html>
+<!doctype html>
+<html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEV · ESP32 Firmware · Troubleshooting R4</title>
+<style>
+:root{color-scheme:light dark;font:1rem/1.55 system-ui,sans-serif;--bg:light-dark(#edf4f5,#10191e);--card:light-dark(#fff,#19262d);--ink:light-dark(#142b35,#edf7f7);--muted:light-dark(#465e68,#abc2c8);--line:light-dark(#d2e0df,#3b4d54);--accent:light-dark(#0a655d,#80ddcf)}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}main{width:min(760px,100%);margin:auto;padding:clamp(16px,4vw,36px)}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.label{color:var(--muted);font-size:13px;font-weight:650;letter-spacing:.04em}h1{font-size:clamp(1.7rem,4vw,2.3rem);line-height:1.16;margin:12px 0}h2{font-size:1.2rem;margin:0 0 8px}section{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:22px;margin-top:16px}.warning{border-left:4px solid #ce8d22;background:light-dark(#fff5df,#3d2d17);padding:14px 16px;border-radius:8px}.warning strong{display:block;margin-bottom:5px}a{color:var(--accent)}button{font:inherit;font-weight:650;cursor:pointer;padding:11px 17px;border:1px solid transparent;border-radius:7px;background:#0a655d;color:white}button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:transparent;border-color:var(--line);color:var(--ink)}label{display:flex;align-items:flex-start;gap:10px;margin:17px 0}input{margin-top:6px}.note{color:var(--muted);font-size:.9rem}[hidden]{display:none!important}
+</style></head><body><main>
+<header><span class="label">DEV · ELMOS E703.11</span><a href="./#aufgabenauswahl">Zur Aufgabenauswahl</a></header>
+<h1>ESP32-C3 SuperMini – Firmware aktualisieren</h1>
+<p>Schliesse den Kalibrierassistenten und alle anderen seriellen Verbindungen vor dem Flashen. Verwende Chrome oder Edge auf dem Computer.</p>
+<section><h2>v0.18-R4 · Troubleshooting only</h2>
+<div class="warning"><strong>WARNUNG – NUR ZUR FEHLERSUCHE</strong>Experimentelle Recovery-Firmware. Nicht für normalen Betrieb, Kalibrierung oder Produktion verwenden. Startsequenzen, wiederholte Power-Cycles und RAM-Änderungen können den SSC unzugänglich machen oder möglicherweise beschädigen. Nur entbehrliche Testhardware anschliessen. Recovery nicht garantiert. Die E703.11-NVM-Programmierung ist deaktiviert.</div>
+<p>Diese Firmware ersetzt die normale Bridge-Firmware auf dem ESP32. Sie dient ausschliesslich dem eigenständigen R4-Recovery-Test.</p>
+<label><input type="checkbox" id="ack"> <span>Ich habe den Warnhinweis gelesen und verwende ausschliesslich einen entbehrlichen Testprint.</span></label>
+<esp-web-install-button id="r4" manifest="https://raw.githubusercontent.com/Vadergit/ELMOS-E703.11-Calibration-Web-App/recovery-r4-lab/firmware/releases/esp32-c3/v0.18-r4-troubleshooting/manifest.json">
+<button slot="activate" type="button" id="flashR4" disabled>ESP32 v0.18-R4 installieren</button>
+<span slot="unsupported">Chrome oder Edge verwenden.</span><span slot="not-allowed">HTTPS oder localhost erforderlich.</span>
+</esp-web-install-button>
+<p id="r4Status" class="note" role="status">Firmware und Installer werden geprüft …</p>
+<p class="note"><a href="https://github.com/Vadergit/ELMOS-E703.11-Calibration-Web-App/actions/runs/46738478677#artifacts">Kompilierter R4-Build und ZIP-Download</a></p>
+</section>
+<section><h2>Nach dem Troubleshooting: Standard-Firmware v0.17</h2><p>R4 ist keine Kalibrier-Firmware. Stelle nach Abschluss der Diagnose die reguläre Bridge-Firmware wieder her.</p>
+<esp-web-install-button id="regular" manifest="https://raw.githubusercontent.com/Vadergit/ELMOS-E703.11-Calibration-Web-App/main/firmware/releases/esp32-c3/v0.17/manifest.json"><button slot="activate" type="button" class="secondary" id="flashRegular" disabled>ESP32 v0.17 wiederherstellen</button><span slot="unsupported">Chrome oder Edge verwenden.</span><span slot="not-allowed">HTTPS oder localhost erforderlich.</span></esp-web-install-button>
+<p id="regularStatus" class="note" role="status">Firmware wird geprüft …</p></section>
+<p class="note">Nur diese DEV-Seite erlaubt den experimentellen Firmware-Upload. Die normale Kalibrieranwendung und ihr Firmware-Updater wurden nicht verändert.</p>
+<script type="module">
+const ack=document.getElementById('ack'),flash=document.getElementById('flashR4'),regular=document.getElementById('flashRegular'),status=document.getElementById('r4Status'),rs=document.getElementById('regularStatus');
+let ready=false;
+function sync(){flash.disabled=!(ready&&ack.checked)}
+ack.addEventListener('change',sync);
+if(!isSecureContext||!('serial' in navigator)){status.textContent=rs.textContent='Öffne die Seite mit Chrome oder Edge über HTTPS.';}
+else{
+ try{
+ await import('https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module');
+ await customElements.whenDefined('esp-web-install-button');
+ async function check(id){const el=document.getElementById(id);const response=await fetch(el.getAttribute('manifest'),{cache:'no-store'});if(!response.ok)throw Error('Manifest HTTP '+response.status);const m=await response.json();if(!m.builds?.some(b=>b.chipFamily==='ESP32-C3'&&b.parts?.length===4))throw Error('Ungültiges Manifest');}
+ const results=await Promise.allSettled([check('r4'),check('regular')]);
+ ready=results[0].status==='fulfilled';sync();
+ status.textContent=ready?'R4-Installer bereit. Warnhinweis bestätigen und installieren.':'R4-BIN-Veröffentlichung noch nicht erreichbar. Seite neu laden. '+results[0].reason;
+ regular.disabled=results[1].status!=='fulfilled';
+ rs.textContent=regular.disabled?'Standard-Firmware nicht erreichbar.':'Standard-Firmware bereit.';
+ }catch(e){status.textContent=rs.textContent='Installer konnte nicht geladen werden: '+e.message;}
+}
+</script></main></body></html>
