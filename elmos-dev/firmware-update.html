@@ -7,6 +7,7 @@
 <header><span class="label">DEV · ELMOS E703.11</span><a href="./#aufgabenauswahl">Zur Aufgabenauswahl</a></header>
 <h1>ESP32-C3 SuperMini – Firmware aktualisieren</h1>
 <p>Schliesse den Kalibrierassistenten und alle anderen seriellen Verbindungen vor dem Flashen. Verwende Chrome oder Edge auf dem Computer.</p>
+<section><h2>v0.20 · Universal Bridge + Recovery R5 (DEV)</h2><p>Eine Firmware für den normalen One-Wire-/I²C-Kalibrierassistenten und den separaten Recovery Analyzer. Kein erneutes Flashen beim Wechsel erforderlich.</p><div class="warning"><strong>DEV – Hardwarevalidierung ausstehend</strong>Der Recovery-Modus ist experimentell und nur für entbehrliche Testhardware. Die permanente Reparatur kann den SSC unzugänglich machen oder beschädigen. Standardbetrieb und Recovery sind getrennt.</div><label><input id="ackCombined" type="checkbox"><span>DEV-Hinweis gelesen.</span></label><esp-web-install-button id="combined" manifest="https://raw.githubusercontent.com/Vadergit/ELMOS-E703.11-Calibration-Web-App/recovery-r4-lab/firmware/releases/esp32-c3/v0.20-combined-dev/manifest.json"><button slot="activate" type="button" id="flashCombined" disabled>ESP32 v0.20 · Standard + Recovery installieren</button><span slot="unsupported">Chrome oder Edge verwenden.</span><span slot="not-allowed">HTTPS erforderlich.</span></esp-web-install-button><p id="combinedStatus" class="note" role="status">Kombi-Firmware wird geprüft …</p><p><a href="./#aufgabenauswahl">Kalibrierassistent öffnen</a> · <a href="recovery-r5.html?v=combined020">Recovery Analyzer öffnen</a></p></section>
 <section><h2>v0.19-R5 · Recovery Analyzer · Troubleshooting only</h2><div class="warning"><strong>WARNUNG – NUR TESTHARDWARE</strong>330 gezielte Startversuche ohne NVM-Programmierung. Separat bestätigte NVM-Reparatur kann den SSC unzugänglich machen oder möglicherweise beschädigen. Permanentes PLC reserviert AODO auch nach Trennen des Programmers. Keine Produktionsfirmware.</div><label><input id="ackR5" type="checkbox"><span>Warnhinweis gelesen, nur entbehrlicher Testprint.</span></label><esp-web-install-button id="r5" manifest="https://raw.githubusercontent.com/Vadergit/ELMOS-E703.11-Calibration-Web-App/recovery-r4-lab/firmware/releases/esp32-c3/v0.19-r5-troubleshooting/manifest.json"><button slot="activate" type="button" id="flashR5" disabled>ESP32 v0.19-R5 installieren</button><span slot="unsupported">Chrome oder Edge verwenden.</span><span slot="not-allowed">HTTPS erforderlich.</span></esp-web-install-button><p id="r5Status" class="note" role="status">R5-Firmware wird geprüft …</p><p><a href="recovery-r5.html"><strong>Zum Recovery Analyzer R5</strong></a></p></section>
 <section><h2>v0.18-R4 · Troubleshooting only</h2>
 <div class="warning"><strong>WARNUNG – NUR ZUR FEHLERSUCHE</strong>Experimentelle Recovery-Firmware. Nicht für normalen Betrieb, Kalibrierung oder Produktion verwenden. Startsequenzen, wiederholte Power-Cycles und RAM-Änderungen können den SSC unzugänglich machen oder möglicherweise beschädigen. Nur entbehrliche Testhardware anschliessen. Recovery nicht garantiert. Die E703.11-NVM-Programmierung ist deaktiviert.</div>
@@ -90,25 +91,29 @@ function enableEspFlashFinish() {
 }
 
 const ack=document.getElementById('ack'),flash=document.getElementById('flashR4'),regular=document.getElementById('flashRegular'),status=document.getElementById('r4Status'),rs=document.getElementById('regularStatus');
-let ready=false,readyR5=false;
+let ready=false,readyR5=false,readyCombined=false;
+const ackCombined=document.getElementById('ackCombined'),flashCombined=document.getElementById('flashCombined'),combinedStatus=document.getElementById('combinedStatus');
+function syncCombined(){flashCombined.disabled=!(readyCombined&&ackCombined.checked)}
+ackCombined.addEventListener('change',syncCombined);
 const ackR5=document.getElementById('ackR5'),flashR5=document.getElementById('flashR5'),r5s=document.getElementById('r5Status');
 function syncR5(){flashR5.disabled=!(readyR5&&ackR5.checked)}
 ackR5.addEventListener('change',syncR5);
 function sync(){flash.disabled=!(ready&&ack.checked)}
 ack.addEventListener('change',sync);
-if(!isSecureContext||!('serial' in navigator)){status.textContent=rs.textContent=r5s.textContent='Öffne die Seite mit Chrome oder Edge über HTTPS.';}
+if(!isSecureContext||!('serial' in navigator)){status.textContent=rs.textContent=r5s.textContent=combinedStatus.textContent='Öffne die Seite mit Chrome oder Edge über HTTPS.';}
 else{
  try{
  await import('https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module');
  await customElements.whenDefined('esp-web-install-button');
     enableEspFlashFinish();
  async function check(id){const el=document.getElementById(id);const response=await fetch(el.getAttribute('manifest'),{cache:'no-store'});if(!response.ok)throw Error('Manifest HTTP '+response.status);const m=await response.json();if(!m.builds?.some(b=>b.chipFamily==='ESP32-C3'&&b.parts?.length===4))throw Error('Ungültiges Manifest');}
- const results=await Promise.allSettled([check('r4'),check('regular'),check('r5')]);
+ const results=await Promise.allSettled([check('r4'),check('regular'),check('r5'),check('combined')]);
+ readyCombined=results[3].status==='fulfilled';syncCombined();combinedStatus.textContent=readyCombined?'Kombi-Firmware bereit.':'Kombi-Firmware noch nicht verfügbar. '+results[3].reason;
  readyR5=results[2].status==='fulfilled';syncR5();r5s.textContent=readyR5?'R5-Installer bereit. Warnhinweis bestätigen.':'R5-BIN-Veröffentlichung noch nicht erreichbar. '+results[2].reason;
  ready=results[0].status==='fulfilled';sync();
  status.textContent=ready?'R4-Installer bereit. Warnhinweis bestätigen und installieren.':'R4-BIN-Veröffentlichung noch nicht erreichbar. Seite neu laden. '+results[0].reason;
  regular.disabled=results[1].status!=='fulfilled';
  rs.textContent=regular.disabled?'Standard-Firmware nicht erreichbar.':'Standard-Firmware bereit.';
- }catch(e){status.textContent=rs.textContent=r5s.textContent='Installer konnte nicht geladen werden: '+e.message;}
+ }catch(e){status.textContent=rs.textContent=r5s.textContent=combinedStatus.textContent='Installer konnte nicht geladen werden: '+e.message;}
 }
 </script></main></body></html>
